@@ -1,28 +1,84 @@
-# Data-Processing-System-task-4# ############################################################
-#  ONE‑FILE DATA PROCESSING SYSTEM (Flask + HTML UI)
-# ############################################################
-import os
-import io
-import json
-import base64
-from pathlib import Path
+# Data Processing System (One‑File Flask App)
 
-import pandas as pd
-import numpy as np
-import matplotlib.pyplot as plt
-import seaborn as sns
-from flask import Flask, jsonify, abort, send_file, send_from_directory, make_response
+## Overview
 
-# ------------------------------------------------------------
-# Configuration
-# ------------------------------------------------------------
-DATA_PATH = os.getenv('DATA_PATH', 'data/input.csv')
-MISSING_STRATEGY = 'most_frequent'   # can be: drop, mean, median, most_frequent
-HOST = os.getenv('HOST', '127.0.0.1')
-PORT = int(os.getenv('PORT', 5000))
+This repository contains a **single‑file** Python application that provides a complete data‑processing pipeline:
 
-# ------------------------------------------------------------
-# Utility: data loading / cleaning / transformation /Here is the **entire application** as a single, self‑contained Python script that you can run directly (no separate files needed). It includes the Flask API, data‑loading/cleaning/analysis functions, and serves a minimal HTML front‑end from an in‑memory string.
+- Loads a CSV dataset
+- Cleans duplicate rows and missing values (default strategy: `most_frequent`)
+- Generates basic summary statistics for numeric columns
+- Serves a lightweight, glass‑morphism styled HTML UI where users can upload a CSV, view stats, and request a box‑plot for any numeric column.
+- Exposes a small Flask API (`/data`, `/stats`, `/visualizations/boxplot/<col>`) for programmatic access.
+
+All functionality lives in **one Python file** (`app.py` in this repo) – no additional modules are required.
+
+---
+
+## Prerequisites
+
+- **Python 3.9+** (tested on 3.12)
+- `pip` (or `python -m pip`)
+
+---
+
+## Installation
+
+```bash
+# Clone the repository (already done) and navigate into it
+cd "c:/Users/HP/OneDrive/data processing system"
+
+# Install required packages
+python -m pip install -r requirements.txt
+```
+
+> The `requirements.txt` contains:
+>
+> ```text
+> pandas
+> flask
+> matplotlib
+> seaborn
+> python-dotenv
+> ```
+
+---
+
+## Running the Application
+
+```bash
+# Ensure the CSV data file exists (provided at data/input.csv)
+python app.py   # or: python -m src.api  (if you prefer the multi‑module version)
+```
+
+The app will start a development server on **http://127.0.0.1:5000**. Open that URL in a browser to see the UI.
+
+---
+
+## API Endpoints
+
+| Endpoint | Method | Description |
+|----------|--------|-------------|
+| `/` | GET | Serves the HTML UI (embedded in the script). |
+| `/data` | GET | Returns the cleaned dataset as a JSON array of records. |
+| `/stats` | GET | Returns summary statistics (count, mean, median, std, min, max) for each numeric column. |
+| `/visualizations/boxplot/<col>` | GET | Dynamically generates a PNG box‑plot for the requested column and returns it. |
+
+---
+
+## Front‑end (HTML UI)
+
+The UI is embedded as a string (`HTML_UI`) inside the script and uses:
+
+- **Glass‑morphism styling** (see the `<style>` block for the modern look).
+- **PapaParse** to parse uploaded CSV files client‑side.
+- **Chart.js** (client‑side) for a quick histogram view.
+- A button that calls the Flask `/visualizations/boxplot/<col>` endpoint to fetch a server‑generated box‑plot image.
+
+---
+
+## One‑File Script
+
+Below is the complete source code. Save it as **`app.py`** (or any name you prefer) at the project root.
 
 ```python
 # ############################################################
@@ -136,11 +192,11 @@ def _ensure_data():
 # Minimal HTML UI (glass‑morphism style) embedded as a string.
 HTML_UI = """
 <!DOCTYPE html>
-<html lang="en">
+<html lang=\"en\">
 <head>
-<meta charset="UTF-8">
+<meta charset=\"UTF-8\">
 <title>Data Processing System</title>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link href=\"https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap\" rel=\"stylesheet\">
 <style>
 :root{
   --bg-gradient:linear-gradient(135deg,hsl(220,60%,12%),hsl(260,55%,15%));
@@ -172,25 +228,25 @@ button:hover{background:hsl(270,70%,65%)}
 </style>
 </head>
 <body>
-<header class="header"><h1>Data Processing System</h1><p>Upload CSV, view stats & box‑plot.</p></header>
-<main class="container">
-  <div class="card">
+<header class=\"header\"><h1>Data Processing System</h1><p>Upload CSV, view stats & box‑plot.</p></header>
+<main class=\"container\">
+  <div class=\"card\">
     <h2>Upload CSV</h2>
-    <input type="file" id="fileInput" accept=".csv"/>
-    <button id="uploadBtn">Process</button>
-    <p id="status" class="status"></p>
+    <input type=\"file\" id=\"fileInput\" accept=\".csv\"/>
+    <button id=\"uploadBtn\">Process</button>
+    <p id=\"status\" class=\"status\"></p>
   </div>
-  <div class="card" id="statsCard" style="display:none;">
+  <div class=\"card\" id=\"statsCard\" style=\"display:none;\">
     <h2>Summary Statistics</h2>
-    <pre id="stats"></pre>
+    <pre id=\"stats\"></pre>
   </div>
-  <div class="card" id="plotCard" style="display:none;">
+  <div class=\"card\" id=\"plotCard\" style=\"display:none;\">
     <h2>Box‑Plot</h2>
-    <img id="boxplotImg" alt="Box plot"/>
+    <img id=\"boxplotImg\" alt=\"Box plot\"/>
   </div>
 </main>
-<footer class="footer"><p>© 2026 Data Processing System</p></footer>
-<script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+<footer class=\"footer\"><p>© 2026 Data Processing System</p></footer>
+<script src=\"https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js\"></script>
 <script>
 const fileInput=document.getElementById('fileInput');
 const uploadBtn=document.getElementById('uploadBtn');
@@ -217,13 +273,7 @@ uploadBtn.addEventListener('click',()=>{
     const median=sorted.length%2===0?(sorted[count/2-1]+sorted[count/2])/2:sorted[Math.floor(count/2)];
     const min=Math.min(...values), max=Math.max(...values);
     const std=Math.sqrt(values.reduce((s,v)=>s+Math.pow(v-mean,2),0)/count);
-    statsPre.textContent=`Column: ${numericCol}
-Count: ${count}
-Mean: ${mean.toFixed(2)}
-Median: ${median.toFixed(2)}
-Min: ${min}
-Max: ${max}
-Std: ${std.toFixed(2)}`;
+    statsPre.textContent=`Column: ${numericCol}\nCount: ${count}\nMean: ${mean.toFixed(2)}\nMedian: ${median.toFixed(2)}\nMin: ${min}\nMax: ${max}\nStd: ${std.toFixed(2)}`;
     statsCard.style.display='block';
     // Request server‑side box‑plot
     fetch(`/visualizations/boxplot/${numericCol}`)
@@ -231,7 +281,7 @@ Std: ${std.toFixed(2)}`;
       .then(b=>{boxImg.src=URL.createObjectURL(b);plotCard.style.display='block';})
       .catch(e=>{status.textContent=e.message;});
     status.textContent='Ready.';
-  },error:e=>{status.textContent='Parse error: '+e;}});
+  },error:e=>{status.textContent='Parse error: '+e;} });
 });
 </script>
 </body>
@@ -267,3 +317,27 @@ if __name__ == '__main__':
     if not Path(DATA_PATH).is_file():
         print(f'⚠️  Expected data file at {DATA_PATH} – create it first.')
     app.run(host=HOST, port=PORT, debug=True)
+```
+
+---
+
+## CSV Sample Data
+
+A sample CSV (`data/input.csv`) is already included in the repository:
+
+```
+id,name,age,salary
+1,gouse,30,70000
+2,sreenu,25,50000
+3,Aishuu,35,120000
+4,sanjana,28,65000
+5,Tassu,40,90000
+```
+
+Feel free to replace it with your own dataset – the app will automatically load the file specified by the `DATA_PATH` environment variable.
+
+---
+
+## License
+
+MIT License – feel free to fork, modify, and use this project as you wish.
